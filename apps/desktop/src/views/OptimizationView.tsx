@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { formatBytes } from "../format";
+import type { Translations } from "../i18n";
 import type {
   GameEntry,
   PreloadPlan,
@@ -10,6 +11,7 @@ import type {
 } from "../types";
 
 interface OptimizationViewProps {
+  t: Translations;
   games: GameEntry[];
   initialGameId?: string | null;
   snapshot: SystemSnapshot | null;
@@ -17,12 +19,7 @@ interface OptimizationViewProps {
   onRefresh: () => Promise<void>;
 }
 
-const ACTIVE_STATES: PreloadStatus[] = [
-  "planning",
-  "running",
-  "throttled",
-  "paused_disk",
-];
+const ACTIVE_STATES: PreloadStatus[] = ["planning", "running", "throttled", "paused_disk"];
 
 const statusBadge: Record<PreloadStatus, string> = {
   idle: "border-border bg-canvas text-slate-400",
@@ -38,6 +35,7 @@ const statusBadge: Record<PreloadStatus, string> = {
 };
 
 export function OptimizationView({
+  t,
   games,
   initialGameId,
   snapshot,
@@ -135,11 +133,9 @@ export function OptimizationView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-slate-100">
-            Optimization Center
+            {t.optimization.title}
           </h1>
-          <p className="text-xs text-slate-400">
-            Controlled sequential Windows Standby List preloading with live RAM & disk guardrails
-          </p>
+          <p className="text-xs text-slate-400">{t.optimization.subtitle}</p>
         </div>
 
         {preload && (
@@ -159,58 +155,56 @@ export function OptimizationView({
         </div>
       )}
 
-      {/* Live Guardrails Strip */}
       {snapshot && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-border bg-surface p-3.5">
             <div className="text-[10px] uppercase tracking-wider text-slate-400">
-              Available Standby Budget
+              {t.optimization.availBudget}
             </div>
             <div className="mt-1 font-mono text-xl font-semibold text-emerald-400 tabular-nums">
               {formatBytes(snapshot.memory.recommended_preload_budget_bytes)}
             </div>
             <div className="mt-0.5 font-mono text-[11px] text-slate-500">
-              Free RAM: {formatBytes(snapshot.memory.avail_phys_bytes)} ({snapshot.memory.memory_load_pct}% load)
+              Free RAM: {formatBytes(snapshot.memory.avail_phys_bytes)} (
+              {snapshot.memory.memory_load_pct}%)
             </div>
           </div>
 
           <div className="rounded-lg border border-border bg-surface p-3.5">
             <div className="text-[10px] uppercase tracking-wider text-slate-400">
-              Memory Protection
+              {t.optimization.memProtection}
             </div>
             <div className="mt-1 font-mono text-xl font-semibold capitalize text-slate-100">
               {snapshot.memory.pressure}
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500">
-              Auto-stops if RAM reaches critical load
+              {t.optimization.memProtectionSub}
             </div>
           </div>
 
           <div className="rounded-lg border border-border bg-surface p-3.5">
             <div className="text-[10px] uppercase tracking-wider text-slate-400">
-              Disk Scheduler State
+              {t.optimization.diskScheduler}
             </div>
             <div className="mt-1 font-mono text-xl font-semibold capitalize text-slate-100">
               {snapshot.total_disk.busy_state} ({snapshot.total_disk.disk_time_pct.toFixed(0)}%)
             </div>
             <div className="mt-0.5 font-mono text-[11px] text-slate-500">
-              Background I/O priority · auto-stops on game launch
+              {t.optimization.diskSchedulerSub}
             </div>
           </div>
         </div>
       )}
 
-      {/* Control Panel */}
       {games.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface p-6 text-xs text-slate-400">
-          Register at least one game in <strong className="text-slate-200">Game Library</strong>{" "}
-          before running Standby List preloading.
+          {t.optimization.emptyGames}
         </div>
       ) : (
         <div className="rounded-lg border border-border bg-surface p-4 space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="min-w-[220px] flex-1 space-y-1">
-              <span className="block text-xs text-slate-400">Target Registered Game</span>
+              <span className="block text-xs text-slate-400">{t.optimization.targetGame}</span>
               <select
                 value={selectedId}
                 disabled={isRunning}
@@ -234,7 +228,7 @@ export function OptimizationView({
               onClick={() => void handlePreview()}
               className="rounded border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-surface-hi disabled:opacity-50"
             >
-              Preview Plan
+              {t.optimization.previewPlan}
             </button>
 
             {isRunning ? (
@@ -242,7 +236,7 @@ export function OptimizationView({
                 onClick={() => void handleCancel()}
                 className="rounded bg-rose-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-rose-400"
               >
-                Cancel Preload
+                {t.optimization.cancelPreload}
               </button>
             ) : (
               <button
@@ -250,26 +244,24 @@ export function OptimizationView({
                 onClick={() => void handleStart()}
                 className="rounded bg-sky-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
               >
-                {busy ? "Preparing..." : "Start Preload"}
+                {busy ? t.optimization.preparing : t.optimization.startPreload}
               </button>
             )}
 
             <button
               disabled={isRunning}
               onClick={() => void handleResetLedger()}
-              title="Clear session freshness ledger to allow re-reading already warmed files"
               className="rounded border border-border bg-canvas px-2.5 py-1.5 text-xs text-slate-400 hover:text-slate-200 disabled:opacity-50"
             >
-              Reset Ledger
+              {t.optimization.resetLedger}
             </button>
           </div>
 
-          {/* Live Progress Bar */}
           {preload && preload.status !== "idle" && (
             <div className="rounded-md border border-border bg-canvas p-3.5 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-medium text-slate-200">
-                  {preload.game_name ?? "Preload Job"}
+                  {preload.game_name ?? "Preload"}
                 </span>
                 <span className="font-mono text-slate-300 tabular-nums">
                   {formatBytes(preload.bytes_read)} / {formatBytes(preload.bytes_planned)} ·{" "}
@@ -306,19 +298,18 @@ export function OptimizationView({
         </div>
       )}
 
-      {/* Candidate Plan Preview Table */}
       {plan && (
         <div className="rounded-lg border border-border bg-surface overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div>
               <h2 className="text-sm font-medium text-slate-100">
-                Preload Candidate Plan — {plan.game_name}
+                {t.optimization.planHeader} — {plan.game_name}
               </h2>
               <p className="font-mono text-[11px] text-slate-400">
-                Planned {formatBytes(plan.planned_bytes)} within {formatBytes(plan.budget_bytes)}{" "}
-                budget · {plan.candidates.length} files queued
+                {formatBytes(plan.planned_bytes)} / {formatBytes(plan.budget_bytes)} ·{" "}
+                {plan.candidates.length} files
                 {plan.skipped_fresh_files > 0
-                  ? ` · ${plan.skipped_fresh_files} skipped (already warmed this session)`
+                  ? ` · ${plan.skipped_fresh_files} fresh skipped`
                   : ""}
               </p>
             </div>
@@ -327,20 +318,20 @@ export function OptimizationView({
           {plan.candidates.length === 0 ? (
             <div className="p-5 text-center text-xs text-slate-500">
               {plan.budget_bytes === 0
-                ? "Preload paused due to memory pressure protection (0 B safe budget)."
+                ? t.optimization.pausedMemMsg
                 : plan.skipped_fresh_files > 0
-                  ? "All candidate files were already preloaded in this session. Click Reset Ledger if you want to warm them again."
-                  : "No candidate files available."}
+                  ? t.optimization.allFreshMsg
+                  : t.optimization.noCandidatesMsg}
             </div>
           ) : (
             <div className="max-h-72 overflow-y-auto">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-surface-hi text-[10px] uppercase tracking-wider text-slate-400">
                   <tr>
-                    <th className="px-4 py-2 font-medium">Candidate File</th>
-                    <th className="px-3 py-2 font-medium text-right">Score</th>
-                    <th className="px-3 py-2 font-medium text-right">Read Window</th>
-                    <th className="px-4 py-2 font-medium text-right">File Size</th>
+                    <th className="px-4 py-2 font-medium">{t.optimization.colFile}</th>
+                    <th className="px-3 py-2 font-medium text-right">{t.optimization.colScore}</th>
+                    <th className="px-3 py-2 font-medium text-right">{t.optimization.colWindow}</th>
+                    <th className="px-4 py-2 font-medium text-right">{t.optimization.colSize}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70 font-mono text-[11px]">

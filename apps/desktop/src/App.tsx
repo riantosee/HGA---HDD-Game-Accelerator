@@ -10,6 +10,7 @@ import {
   SettingsIcon,
 } from "./components/Icons";
 import { formatBytes } from "./format";
+import { DICT, loadSavedLang, saveLang, type Lang } from "./i18n";
 import type {
   ActivityLogEntry,
   AppSettings,
@@ -41,18 +42,21 @@ type TabId =
 const HISTORY_LIMIT = 24;
 const ACTIVE_PRELOAD: PreloadStatus[] = ["planning", "running", "throttled", "paused_disk"];
 
-const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] =
-  [
-    { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
-    { id: "library", label: "Game Library", icon: LibraryIcon },
-    { id: "details", label: "Game Details", icon: DetailsIcon },
-    { id: "optimization", label: "Optimization", icon: BoltIcon },
-    { id: "analytics", label: "Analytics", icon: ChartIcon },
-    { id: "logs", label: "Activity Logs", icon: LogsIcon },
-    { id: "settings", label: "Settings", icon: SettingsIcon },
-  ];
-
 export default function App() {
+  const [lang, setLang] = useState<Lang>(loadSavedLang);
+  const t = DICT[lang];
+
+  const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] =
+    [
+      { id: "dashboard", label: t.nav.dashboard, icon: DashboardIcon },
+      { id: "library", label: t.nav.library, icon: LibraryIcon },
+      { id: "details", label: t.nav.details, icon: DetailsIcon },
+      { id: "optimization", label: t.nav.optimization, icon: BoltIcon },
+      { id: "analytics", label: t.nav.analytics, icon: ChartIcon },
+      { id: "logs", label: t.nav.logs, icon: LogsIcon },
+      { id: "settings", label: t.nav.settings, icon: SettingsIcon },
+    ];
+
   const [tab, setTab] = useState<TabId>("dashboard");
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<SystemSnapshot | null>(null);
@@ -65,6 +69,11 @@ export default function App() {
   const [memHistory, setMemHistory] = useState<number[]>([]);
   const [diskHistory, setDiskHistory] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSetLang = (next: Lang) => {
+    setLang(next);
+    saveLang(next);
+  };
 
   const loadStatic = useCallback(async () => {
     try {
@@ -128,14 +137,22 @@ export default function App() {
     };
   }, [settings?.telemetry_interval_ms, pollTelemetry]);
 
-  // Native desktop Ctrl+1..7 tab shortcuts (zero runtime overhead)
   useEffect(() => {
+    const order: TabId[] = [
+      "dashboard",
+      "library",
+      "details",
+      "optimization",
+      "analytics",
+      "logs",
+      "settings",
+    ];
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.shiftKey && !e.altKey) {
         const idx = Number(e.key) - 1;
-        if (idx >= 0 && idx < NAV_ITEMS.length) {
+        if (idx >= 0 && idx < order.length) {
           e.preventDefault();
-          setTab(NAV_ITEMS[idx].id);
+          setTab(order[idx]);
         }
       }
     };
@@ -182,12 +199,12 @@ export default function App() {
           </div>
           <div className="leading-tight">
             <div className="text-xs font-semibold tracking-wide text-slate-100">HGA Engine</div>
-            <div className="font-mono text-[10px] text-slate-500">HDD Accelerator</div>
+            <div className="font-mono text-[10px] text-slate-500">{t.sidebar.subtitle}</div>
           </div>
         </div>
 
         <nav className="flex-1 space-y-0.5 p-2">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }, i) => {
+          {navItems.map(({ id, label, icon: Icon }, i) => {
             const active = tab === id;
             return (
               <button
@@ -218,29 +235,53 @@ export default function App() {
           })}
         </nav>
 
-        <div className="border-t border-border px-3.5 py-3 font-mono text-[10px] text-slate-500 space-y-1">
+        {/* Language Toggle & Compact Status */}
+        <div className="border-t border-border px-3.5 py-3 font-mono text-[10px] text-slate-500 space-y-2">
           <div className="flex items-center justify-between">
-            <span>Mode</span>
-            <span className="capitalize text-slate-300">
-              {settings?.optimization_mode ?? "balanced"}
-            </span>
+            <span>{t.sidebar.language}</span>
+            <div className="inline-flex rounded border border-border bg-canvas p-0.5">
+              <button
+                onClick={() => handleSetLang("en")}
+                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                  lang === "en" ? "bg-sky-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                onClick={() => handleSetLang("id")}
+                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                  lang === "id" ? "bg-sky-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                ID
+              </button>
+            </div>
           </div>
-          <div className="flex items-center justify-between">
-            <span>Active Games</span>
-            <span className={runningGames.length > 0 ? "text-emerald-400" : "text-slate-400"}>
-              {runningGames.length}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>Build</span>
-            <span className="text-slate-400">v{health?.version ?? "0.1.0"}</span>
+
+          <div className="space-y-1 pt-1 border-t border-border/60">
+            <div className="flex items-center justify-between">
+              <span>{t.sidebar.mode}</span>
+              <span className="capitalize text-slate-300">
+                {settings?.optimization_mode ?? "balanced"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>{t.sidebar.activeGames}</span>
+              <span className={runningGames.length > 0 ? "text-emerald-400" : "text-slate-400"}>
+                {runningGames.length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>{t.sidebar.build}</span>
+              <span className="text-slate-400">v{health?.version ?? "0.1.0"}</span>
+            </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Global active-preload status bar (visible from any tab while warming) */}
         {preloadActive && preload && (
           <div className="flex items-center justify-between gap-3 border-b border-sky-500/25 bg-sky-950/35 px-6 py-2 text-xs">
             <div className="flex items-center gap-3 min-w-0 font-mono">
@@ -261,7 +302,7 @@ export default function App() {
               }}
               className="shrink-0 rounded border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300 hover:bg-rose-500/25"
             >
-              Cancel
+              {t.common.cancel}
             </button>
           </div>
         )}
@@ -275,6 +316,7 @@ export default function App() {
 
           {tab === "dashboard" && (
             <DashboardView
+              t={t}
               snapshot={snapshot}
               health={health}
               preload={preload}
@@ -293,6 +335,7 @@ export default function App() {
 
           {tab === "library" && (
             <GameLibraryView
+              t={t}
               games={games}
               runningGames={runningGames}
               onRefresh={async () => {
@@ -307,6 +350,7 @@ export default function App() {
 
           {tab === "details" && (
             <GameDetailsView
+              t={t}
               games={games}
               selectedGameId={selectedGameId}
               runningGames={runningGames}
@@ -320,6 +364,7 @@ export default function App() {
 
           {tab === "optimization" && (
             <OptimizationView
+              t={t}
               games={games}
               initialGameId={selectedGameId}
               snapshot={snapshot}
@@ -330,10 +375,11 @@ export default function App() {
             />
           )}
 
-          {tab === "analytics" && <AnalyticsView games={games} />}
+          {tab === "analytics" && <AnalyticsView t={t} games={games} />}
 
           {tab === "logs" && (
             <LogsView
+              t={t}
               logs={logs}
               onRefresh={() => {
                 api.listLogs(150).then(setLogs).catch(() => {});
@@ -345,7 +391,7 @@ export default function App() {
           )}
 
           {tab === "settings" && (
-            <SettingsView settings={settings} health={health} onSave={handleSaveSettings} />
+            <SettingsView t={t} settings={settings} health={health} onSave={handleSaveSettings} />
           )}
         </main>
       </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { formatBytes, formatTime } from "../format";
+import type { Translations } from "../i18n";
 import type {
   BenchmarkRun,
   CacheCondition,
@@ -9,6 +10,7 @@ import type {
 } from "../types";
 
 interface AnalyticsViewProps {
+  t: Translations;
   games: GameEntry[];
 }
 
@@ -31,7 +33,7 @@ const conditionLabel: Record<CacheCondition, { label: string; style: string }> =
   },
 };
 
-export function AnalyticsView({ games }: AnalyticsViewProps) {
+export function AnalyticsView({ t, games }: AnalyticsViewProps) {
   const defaultGame = games.find((g) => g.effective_media === "hdd") ?? games[0] ?? null;
   const [selectedId, setSelectedId] = useState<string>(defaultGame?.id ?? "");
   const [sampleMb, setSampleMb] = useState<number>(32);
@@ -93,13 +95,8 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
   return (
     <div className="max-w-5xl space-y-5">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight text-slate-100">
-          Performance Analytics
-        </h1>
-        <p className="text-xs text-slate-400">
-          Measured Cold Unbuffered (direct HDD) vs Warm Windows Standby List throughput & launch
-          I/O telemetry — zero fabricated FPS claims
-        </p>
+        <h1 className="text-lg font-semibold tracking-tight text-slate-100">{t.analytics.title}</h1>
+        <p className="text-xs text-slate-400">{t.analytics.subtitle}</p>
       </div>
 
       {error && (
@@ -108,16 +105,14 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
         </div>
       )}
 
-      {/* Benchmark Controls */}
       {games.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface p-6 text-xs text-slate-400">
-          Register a game in <strong className="text-slate-200">Game Library</strong> to run Cold
-          vs Warm storage benchmarks.
+          {t.analytics.emptyGames}
         </div>
       ) : (
         <div className="rounded-lg border border-border bg-surface p-4 flex flex-wrap items-end gap-3">
           <label className="min-w-[200px] flex-1 space-y-1">
-            <span className="block text-xs text-slate-400">Target Game</span>
+            <span className="block text-xs text-slate-400">{t.analytics.targetGame}</span>
             <select
               value={selectedId}
               disabled={running !== null}
@@ -133,7 +128,7 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
           </label>
 
           <label className="space-y-1">
-            <span className="block text-xs text-slate-400">Sample Cap</span>
+            <span className="block text-xs text-slate-400">{t.analytics.sampleCap}</span>
             <select
               value={sampleMb}
               disabled={running !== null}
@@ -151,7 +146,7 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
             onClick={() => void handleRunMicro()}
             className="rounded bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
           >
-            {running === "micro" ? "Benchmarking I/O..." : "Run Cold vs Warm I/O"}
+            {running === "micro" ? t.analytics.benchmarking : t.analytics.runColdWarm}
           </button>
 
           <button
@@ -159,21 +154,20 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
             onClick={() => void handleRunLaunch()}
             className="rounded border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
           >
-            {running === "launch" ? "Observing Launch (10s)..." : "Measure Launch (10s)"}
+            {running === "launch" ? t.analytics.observing : t.analytics.measureLaunch}
           </button>
         </div>
       )}
 
-      {/* Latest Cold vs Warm Comparison */}
       {latest && (
         <div className="rounded-lg border border-emerald-500/30 bg-surface p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-medium text-slate-100">
-                Latest Measured Comparison — {latest.cold.game_name}
+                {t.analytics.latestComparison} — {latest.cold.game_name}
               </h2>
               <p className="font-mono text-[11px] text-slate-400">
-                {latest.cold.files_tested} files · {formatBytes(latest.cold.bytes_read)} tested
+                {latest.cold.files_tested} files · {formatBytes(latest.cold.bytes_read)}
               </p>
             </div>
             <div className="text-right font-mono">
@@ -182,7 +176,7 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
               </div>
               <div className="text-[10px] text-slate-400">
                 {latest.time_saved_ms >= 0
-                  ? `${latest.time_saved_ms} ms faster (Warm vs Cold)`
+                  ? `${latest.time_saved_ms} ms faster`
                   : `${Math.abs(latest.time_saved_ms)} ms slower`}
               </div>
             </div>
@@ -191,10 +185,10 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
           <div className="space-y-2.5 font-mono text-xs">
             <div className="space-y-1">
               <div className="flex justify-between text-slate-300">
-                <span>Cold Unbuffered (Direct Disk)</span>
+                <span>{t.analytics.coldLabel}</span>
                 <span className="tabular-nums text-amber-300">
                   {latest.cold.duration_ms} ms · {latest.cold.throughput_mbps.toFixed(1)} MB/s ·
-                  Peak Disk {latest.cold.peak_disk_util_pct.toFixed(0)}%
+                  Disk {latest.cold.peak_disk_util_pct.toFixed(0)}%
                 </span>
               </div>
               <div className="h-2.5 w-full rounded bg-canvas overflow-hidden">
@@ -209,10 +203,10 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
 
             <div className="space-y-1">
               <div className="flex justify-between text-slate-300">
-                <span>Warm Preloaded (Windows Standby List)</span>
+                <span>{t.analytics.warmLabel}</span>
                 <span className="tabular-nums text-emerald-300">
                   {latest.warm.duration_ms} ms · {latest.warm.throughput_mbps.toFixed(1)} MB/s ·
-                  RAM Free {latest.warm.avail_ram_after_mb} MiB
+                  RAM {latest.warm.avail_ram_after_mb} MiB
                 </span>
               </div>
               <div className="h-2.5 w-full rounded bg-canvas overflow-hidden">
@@ -228,30 +222,29 @@ export function AnalyticsView({ games }: AnalyticsViewProps) {
         </div>
       )}
 
-      {/* Benchmark History Table */}
       <div className="rounded-lg border border-border bg-surface overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium text-slate-100">Stored Benchmark History</h2>
-          <span className="font-mono text-[11px] text-slate-500">{history.length} runs</span>
+          <h2 className="text-sm font-medium text-slate-100">{t.analytics.storedHistory}</h2>
+          <span className="font-mono text-[11px] text-slate-500">
+            {history.length} {t.analytics.runs}
+          </span>
         </div>
 
         {history.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
-            No benchmark runs recorded yet.
-          </div>
+          <div className="p-6 text-center text-xs text-slate-500">{t.analytics.emptyHistory}</div>
         ) : (
           <div className="max-h-96 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-surface-hi text-[10px] uppercase tracking-wider text-slate-400">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Time</th>
-                  <th className="px-3 py-2 font-medium">Game</th>
-                  <th className="px-3 py-2 font-medium">Condition</th>
-                  <th className="px-3 py-2 font-medium text-right">Duration</th>
-                  <th className="px-3 py-2 font-medium text-right">Read</th>
-                  <th className="px-3 py-2 font-medium text-right">Throughput</th>
-                  <th className="px-3 py-2 font-medium text-right">Peak Disk</th>
-                  <th className="px-4 py-2 font-medium text-right">Free RAM</th>
+                  <th className="px-4 py-2 font-medium">{t.analytics.colTime}</th>
+                  <th className="px-3 py-2 font-medium">{t.analytics.colGame}</th>
+                  <th className="px-3 py-2 font-medium">{t.analytics.colCondition}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.analytics.colDuration}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.analytics.colRead}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.analytics.colThroughput}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.analytics.colPeakDisk}</th>
+                  <th className="px-4 py-2 font-medium text-right">{t.analytics.colFreeRam}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/70 font-mono text-[11px]">

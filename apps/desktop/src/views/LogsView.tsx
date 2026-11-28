@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { formatTime } from "../format";
+import type { Translations } from "../i18n";
 import type { ActivityLogEntry, LogLevel } from "../types";
 
 interface LogsViewProps {
+  t: Translations;
   logs: ActivityLogEntry[];
   onRefresh: () => void;
   onClear: () => void;
@@ -15,7 +17,7 @@ const levelColor: Record<LogLevel, string> = {
   error: "text-rose-400",
 };
 
-export function LogsView({ logs, onRefresh, onClear }: LogsViewProps) {
+export function LogsView({ t, logs, onRefresh, onClear }: LogsViewProps) {
   const [filter, setFilter] = useState<LogLevel | "all">("all");
   const filtered = filter === "all" ? logs : logs.filter((l) => l.level === filter);
 
@@ -23,10 +25,8 @@ export function LogsView({ logs, onRefresh, onClear }: LogsViewProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-100">Activity Logs</h1>
-          <p className="text-xs text-slate-400">
-            Structured SQLite audit trail (bounded to keep memory & disk footprint minimal)
-          </p>
+          <h1 className="text-lg font-semibold tracking-tight text-slate-100">{t.logs.title}</h1>
+          <p className="text-xs text-slate-400">{t.logs.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -35,7 +35,7 @@ export function LogsView({ logs, onRefresh, onClear }: LogsViewProps) {
             onChange={(e) => setFilter(e.target.value as LogLevel | "all")}
             className="rounded border border-border bg-surface px-2.5 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
           >
-            <option value="all">All Levels</option>
+            <option value="all">{t.logs.allLevels}</option>
             <option value="info">Info</option>
             <option value="warn">Warn</option>
             <option value="error">Error</option>
@@ -45,20 +45,20 @@ export function LogsView({ logs, onRefresh, onClear }: LogsViewProps) {
             onClick={onRefresh}
             className="rounded border border-border bg-surface px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-surface-hi"
           >
-            Refresh
+            {t.common.refresh}
           </button>
           <button
             onClick={onClear}
             className="rounded border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
           >
-            Clear
+            {t.common.clear}
           </button>
         </div>
       </div>
 
       <div className="rounded-lg border border-border bg-surface overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">No log entries recorded.</div>
+          <div className="p-6 text-center text-xs text-slate-500">{t.logs.empty}</div>
         ) : (
           <div className="max-h-[540px] overflow-y-auto divide-y divide-border/70 font-mono text-xs">
             {filtered.map((entry) => (

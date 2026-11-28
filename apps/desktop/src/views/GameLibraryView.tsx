@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { formatBytes } from "../format";
+import type { Translations } from "../i18n";
 import type {
   DetectedGame,
   GameEntry,
@@ -11,6 +12,7 @@ import type {
 } from "../types";
 
 interface GameLibraryViewProps {
+  t: Translations;
   games: GameEntry[];
   runningGames: RunningGameState[];
   onRefresh: () => Promise<void>;
@@ -30,6 +32,7 @@ const sourceStyle: Record<GameSource, string> = {
 };
 
 export function GameLibraryView({
+  t,
   games,
   runningGames,
   onRefresh,
@@ -43,7 +46,6 @@ export function GameLibraryView({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Auto-detection state (user still explicitly chooses which detected games to add)
   const [detected, setDetected] = useState<DetectedGame[] | null>(null);
   const [scanLabel, setScanLabel] = useState<string>("");
   const [scanning, setScanning] = useState(false);
@@ -54,7 +56,7 @@ export function GameLibraryView({
     try {
       const list = await api.discoverGames();
       setDetected(list);
-      setScanLabel("Steam & Epic Libraries");
+      setScanLabel("Steam & Epic");
     } catch (err) {
       setFormError(String(err));
     } finally {
@@ -223,10 +225,8 @@ export function GameLibraryView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-100">Game Library</h1>
-          <p className="text-xs text-slate-400">
-            Auto-detect Steam / Epic / custom folders and select which games HGA manages
-          </p>
+          <h1 className="text-lg font-semibold tracking-tight text-slate-100">{t.library.title}</h1>
+          <p className="text-xs text-slate-400">{t.library.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -234,14 +234,14 @@ export function GameLibraryView({
             onClick={() => void handleAutoDetect()}
             className="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
           >
-            {scanning ? "Scanning..." : "Scan Steam / Epic"}
+            {scanning ? t.library.scanning : t.library.scanSteam}
           </button>
           <button
             disabled={scanning}
             onClick={() => void handleScanFolder()}
             className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-surface-hi disabled:opacity-50"
           >
-            Scan Folder...
+            {t.library.scanFolder}
           </button>
           <button
             onClick={() => {
@@ -250,7 +250,7 @@ export function GameLibraryView({
             }}
             className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-surface-hi"
           >
-            {showAdd ? "Close Form" : "+ Manual"}
+            {showAdd ? t.library.closeForm : t.library.manual}
           </button>
         </div>
       </div>
@@ -261,17 +261,14 @@ export function GameLibraryView({
         </div>
       )}
 
-      {/* Auto-Detected Games Discovery Panel */}
       {detected !== null && (
         <div className="rounded-lg border border-sky-500/30 bg-surface overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div>
               <div className="text-xs font-semibold text-sky-300">
-                Detected Games ({detected.length}) — {scanLabel}
+                {t.library.detectedHeader} ({detected.length}) — {scanLabel}
               </div>
-              <div className="text-[11px] text-slate-400">
-                Choose the games you want HGA to accelerate (nothing is added automatically)
-              </div>
+              <div className="text-[11px] text-slate-400">{t.library.detectedSub}</div>
             </div>
             <div className="flex items-center gap-2">
               {unaddedHddCount > 0 && (
@@ -280,22 +277,20 @@ export function GameLibraryView({
                   onClick={() => void handleAddAllHdd()}
                   className="rounded bg-amber-400 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
                 >
-                  + Add All HDD ({unaddedHddCount})
+                  {t.library.addAllHdd} ({unaddedHddCount})
                 </button>
               )}
               <button
                 onClick={() => setDetected(null)}
                 className="rounded border border-border px-2.5 py-1 text-xs text-slate-400 hover:text-slate-200"
               >
-                Dismiss
+                {t.common.dismiss}
               </button>
             </div>
           </div>
 
           {detected.length === 0 ? (
-            <div className="p-5 text-center text-xs text-slate-500">
-              No games found in {scanLabel}. Try <strong className="text-slate-300">Scan Folder...</strong> on your games directory.
-            </div>
+            <div className="p-5 text-center text-xs text-slate-500">{t.library.noDetected}</div>
           ) : (
             <div className="max-h-72 overflow-y-auto divide-y divide-border/70">
               {detected.map((item) => (
@@ -330,7 +325,7 @@ export function GameLibraryView({
                   <div className="shrink-0">
                     {item.already_registered ? (
                       <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-400">
-                        Added
+                        {t.library.added}
                       </span>
                     ) : (
                       <button
@@ -338,7 +333,7 @@ export function GameLibraryView({
                         onClick={() => void handleAddDetected(item)}
                         className="rounded bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
                       >
-                        + Add
+                        {t.library.addBtn}
                       </button>
                     )}
                   </div>
@@ -349,45 +344,44 @@ export function GameLibraryView({
         </div>
       )}
 
-      {/* Manual Register Game Panel */}
       {showAdd && (
         <form
           onSubmit={handleRegister}
           className="rounded-lg border border-sky-500/30 bg-surface p-4 space-y-3.5"
         >
           <div className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-            Register Selected Game Manually
+            {t.library.manualTitle}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="space-y-1">
-              <span className="block text-xs text-slate-400">Game Name *</span>
+              <span className="block text-xs text-slate-400">{t.library.gameName}</span>
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Resident Evil 3"
+                placeholder="Resident Evil 4"
                 className="w-full rounded border border-border bg-canvas px-2.5 py-1.5 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="block text-xs text-slate-400">Launch Arguments (optional)</span>
+              <span className="block text-xs text-slate-400">{t.library.launchArgs}</span>
               <input
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
-                placeholder="e.g. -dx12 -skipIntro"
+                placeholder="-dx12 -skipIntro"
                 className="w-full rounded border border-border bg-canvas px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
               />
             </label>
 
             <div className="space-y-1 sm:col-span-2">
-              <span className="block text-xs text-slate-400">Executable Path (.exe) *</span>
+              <span className="block text-xs text-slate-400">{t.library.exePath}</span>
               <div className="flex gap-2">
                 <input
                   required
                   value={exePath}
                   onChange={(e) => setExePath(e.target.value)}
-                  placeholder="D:\SteamLibrary\steamapps\common\RE3\re3.exe"
+                  placeholder="D:\SteamLibrary\steamapps\common\RE4\re4.exe"
                   className="flex-1 rounded border border-border bg-canvas px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
                 />
                 <button
@@ -395,19 +389,17 @@ export function GameLibraryView({
                   onClick={handleBrowse}
                   className="rounded border border-border bg-surface-hi px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-500/50"
                 >
-                  Browse...
+                  {t.library.browse}
                 </button>
               </div>
             </div>
 
             <label className="space-y-1 sm:col-span-2">
-              <span className="block text-xs text-slate-400">
-                Install Directory (optional — defaults to executable folder)
-              </span>
+              <span className="block text-xs text-slate-400">{t.library.installDir}</span>
               <input
                 value={installDir}
                 onChange={(e) => setInstallDir(e.target.value)}
-                placeholder="D:\SteamLibrary\steamapps\common\RE3"
+                placeholder="D:\SteamLibrary\steamapps\common\RE4"
                 className="w-full rounded border border-border bg-canvas px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
               />
             </label>
@@ -419,27 +411,22 @@ export function GameLibraryView({
               onClick={() => setShowAdd(false)}
               className="rounded border border-border px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               className="rounded bg-sky-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
             >
-              Add to Library
+              {t.library.addToLibrary}
             </button>
           </div>
         </form>
       )}
 
-      {/* Registered Games List */}
       {games.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface p-8 text-center space-y-2">
-          <div className="text-sm font-medium text-slate-200">No games registered yet</div>
-          <p className="text-xs text-slate-400">
-            Click <strong className="text-sky-300">Scan Steam / Epic</strong> to auto-detect your
-            installed games, or <strong className="text-slate-200">Scan Folder...</strong> for
-            custom game directories.
-          </p>
+          <div className="text-sm font-medium text-slate-200">{t.library.emptyTitle}</div>
+          <p className="text-xs text-slate-400">{t.library.emptyDesc}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3">
@@ -467,12 +454,12 @@ export function GameLibraryView({
                     </span>
                     {!game.enabled && (
                       <span className="rounded border border-slate-700 bg-slate-800/70 px-1.5 py-0.5 text-[10px] text-slate-400">
-                        Paused
+                        {t.library.paused}
                       </span>
                     )}
                     {live && (
                       <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                        RUNNING · PID {live.pid} · Read {formatBytes(live.read_bytes)}
+                        RUNNING · PID {live.pid} · {formatBytes(live.read_bytes)}
                       </span>
                     )}
                   </div>
@@ -486,28 +473,28 @@ export function GameLibraryView({
                     onClick={() => onSelectGame(game.id)}
                     className="rounded border border-border bg-canvas px-2.5 py-1.5 text-xs text-slate-300 hover:bg-surface-hi"
                   >
-                    Details
+                    {t.common.details}
                   </button>
                   <button
                     disabled={busyId === game.id}
                     onClick={() => void handleToggle(game)}
                     className="rounded border border-border bg-canvas px-2.5 py-1.5 text-xs text-slate-300 hover:bg-surface-hi disabled:opacity-50"
                   >
-                    {game.enabled ? "Disable" : "Enable"}
+                    {game.enabled ? t.common.disable : t.common.enable}
                   </button>
                   <button
                     disabled={busyId === game.id}
                     onClick={() => void handleLaunch(game.id)}
                     className="rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
                   >
-                    Launch
+                    {t.common.launch}
                   </button>
                   <button
                     disabled={busyId === game.id}
                     onClick={() => void handleRemove(game.id)}
                     className="rounded border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
                   >
-                    Remove
+                    {t.common.remove}
                   </button>
                 </div>
               </div>

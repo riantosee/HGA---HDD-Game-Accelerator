@@ -1,6 +1,7 @@
 import { DriveIcon } from "../components/Icons";
 import { Sparkline } from "../components/Sparkline";
 import { formatBytes, formatRate } from "../format";
+import type { Translations } from "../i18n";
 import type {
   DriveInfo,
   EngineHealth,
@@ -12,6 +13,7 @@ import type {
 } from "../types";
 
 interface DashboardViewProps {
+  t: Translations;
   snapshot: SystemSnapshot | null;
   health: EngineHealth | null;
   preload: PreloadProgress | null;
@@ -37,6 +39,7 @@ const mediaBadge: Record<MediaKind, string> = {
 };
 
 export function DashboardView({
+  t,
   snapshot,
   health,
   preload,
@@ -49,11 +52,7 @@ export function DashboardView({
   onOpenLibrary,
 }: DashboardViewProps) {
   if (!snapshot) {
-    return (
-      <div className="p-6 text-sm text-slate-400">
-        Sampling live Windows memory, PDH disk counters, and storage hardware...
-      </div>
-    );
+    return <div className="p-6 text-sm text-slate-400">{t.dashboard.sampling}</div>;
   }
 
   const { memory, total_disk, disks, drives } = snapshot;
@@ -65,17 +64,16 @@ export function DashboardView({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-100">System Telemetry</h1>
-          <p className="text-xs text-slate-400">
-            Live Win32 memory status, PDH PhysicalDisk counters, and multi-signal storage detection
-          </p>
+          <h1 className="text-lg font-semibold tracking-tight text-slate-100">
+            {t.dashboard.title}
+          </h1>
+          <p className="text-xs text-slate-400">{t.dashboard.subtitle}</p>
         </div>
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded border border-border bg-surface px-2.5 py-1 font-mono text-slate-300">
-            Scheduler: {(preload?.status ?? "idle").replace(/_/g, " ")}
+            {t.dashboard.scheduler}: {(preload?.status ?? "idle").replace(/_/g, " ")}
           </span>
           <span
             className={`rounded border px-2.5 py-1 font-mono ${
@@ -84,18 +82,16 @@ export function DashboardView({
                 : "border-border bg-surface text-slate-400"
             }`}
           >
-            {snapshot.is_elevated ? "Elevated (ETW Ready)" : "Standard User"}
+            {snapshot.is_elevated ? t.common.elevatedEtw : t.common.standardUser}
           </span>
         </div>
       </div>
 
-      {/* Top 4 KPI Cards */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Memory */}
         <div className="rounded-lg border border-border border-t-slate-700/50 bg-surface p-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Physical RAM
+              {t.dashboard.physicalRam}
             </span>
             <span
               className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
@@ -110,7 +106,7 @@ export function DashboardView({
               {memory.memory_load_pct}%
             </span>
             <span className="font-mono text-xs text-slate-400">
-              {formatBytes(memory.avail_phys_bytes)} free
+              {formatBytes(memory.avail_phys_bytes)} {t.dashboard.free}
             </span>
           </div>
           <div className="mt-2">
@@ -127,17 +123,20 @@ export function DashboardView({
             />
           </div>
           <div className="mt-1.5 flex justify-between font-mono text-[11px] text-slate-500">
-            <span>Used {formatBytes(memory.used_phys_bytes)}</span>
-            <span>Total {formatBytes(memory.total_phys_bytes)}</span>
+            <span>
+              {t.dashboard.used} {formatBytes(memory.used_phys_bytes)}
+            </span>
+            <span>
+              {t.dashboard.total} {formatBytes(memory.total_phys_bytes)}
+            </span>
           </div>
         </div>
 
-        {/* Safe Preload Budget */}
         <div className="rounded-lg border border-border border-t-slate-700/50 bg-surface p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                Safe Preload Budget
+                {t.dashboard.safeBudget}
               </span>
               <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
                 Standby List
@@ -147,17 +146,13 @@ export function DashboardView({
               {formatBytes(memory.recommended_preload_budget_bytes)}
             </div>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-400">
-            Dynamic ceiling from free physical RAM minus OS headroom. Managed safely by Windows
-            eviction.
-          </p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400">{t.dashboard.budgetDesc}</p>
         </div>
 
-        {/* Disk Activity */}
         <div className="rounded-lg border border-border border-t-slate-700/50 bg-surface p-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Disk Activity
+              {t.dashboard.diskActivity}
             </span>
             <span
               className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
@@ -188,48 +183,48 @@ export function DashboardView({
           </div>
         </div>
 
-        {/* Registered Summary */}
         <div className="rounded-lg border border-border border-t-slate-700/50 bg-surface p-4 flex flex-col justify-between">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Acceleration Scope
+              {t.dashboard.scopeTitle}
             </span>
             <div className="mt-2 flex items-baseline gap-4">
               <div>
                 <div className="font-mono text-2xl font-semibold tabular-nums text-amber-300">
                   {health?.hdd_count ?? drives.filter((d) => d.effective_media === "hdd").length}
                 </div>
-                <div className="text-[11px] text-slate-400">HDD Drives</div>
+                <div className="text-[11px] text-slate-400">{t.dashboard.hddDrives}</div>
               </div>
               <div className="h-8 w-px bg-border" />
               <div>
                 <div className="font-mono text-2xl font-semibold tabular-nums text-slate-100">
                   {games.length}
                 </div>
-                <div className="text-[11px] text-slate-400">Games ({hddGames.length} HDD)</div>
+                <div className="text-[11px] text-slate-400">
+                  {t.dashboard.gamesLabel} ({hddGames.length} HDD)
+                </div>
               </div>
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between text-[11px]">
             <span className="font-mono text-slate-500">
-              Running: {runningGames.length}
+              {t.dashboard.running}: {runningGames.length}
             </span>
             <button
               onClick={onOpenLibrary}
               className="font-medium text-sky-400 hover:text-sky-300"
             >
-              Manage Library →
+              {t.dashboard.manageLibrary}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Quick Preload Strip (only when HDD games exist) */}
       {hddGames.length > 0 && (
         <div className="rounded-lg border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-300">
-            <span className="font-semibold text-amber-300">Quick Warm-Up:</span> Prepare HDD game
-            files into Standby List before launching
+            <span className="font-semibold text-amber-300">{t.dashboard.quickWarmTitle}</span>{" "}
+            {t.dashboard.quickWarmDesc}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {hddGames.slice(0, 4).map((g) => (
@@ -238,23 +233,20 @@ export function DashboardView({
                 onClick={() => onQuickPreload(g.id)}
                 className="rounded border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
               >
-                Warm {g.name}
+                {t.dashboard.warmPrefix} {g.name}
               </button>
             ))}
           </div>
         </div>
       )}
 
-      {/* Detected Storage Drives */}
       <div className="rounded-lg border border-border bg-surface overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <DriveIcon className="h-4 w-4 text-sky-400" />
-            <h2 className="text-sm font-medium text-slate-100">Detected Fixed Drives</h2>
+            <h2 className="text-sm font-medium text-slate-100">{t.dashboard.detectedDrives}</h2>
           </div>
-          <span className="text-xs text-slate-500">
-            Win32 IOCTL Seek-Penalty + TRIM + Bus Inspection
-          </span>
+          <span className="text-xs text-slate-500">{t.dashboard.ioctlSubtitle}</span>
         </div>
 
         <div className="divide-y divide-border">
@@ -306,8 +298,8 @@ export function DashboardView({
 
                   <div className="flex flex-wrap items-center gap-4 pt-0.5 font-mono text-[11px] text-slate-400">
                     <span>
-                      Free {formatBytes(drive.free_bytes)} / {formatBytes(drive.total_bytes)} (
-                      {usedPct.toFixed(0)}% used)
+                      {formatBytes(drive.free_bytes)} / {formatBytes(drive.total_bytes)} (
+                      {usedPct.toFixed(0)}%)
                     </span>
                     <span>
                       SeekPenalty:{" "}
@@ -335,7 +327,7 @@ export function DashboardView({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <label className="text-[11px] text-slate-500">Media:</label>
+                  <label className="text-[11px] text-slate-500">{t.dashboard.mediaLabel}</label>
                   <select
                     value={drive.override_media ?? "auto"}
                     onChange={(e) => {
@@ -348,8 +340,8 @@ export function DashboardView({
                     className="rounded border border-border bg-canvas px-2 py-1 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
                   >
                     <option value="auto">Auto ({drive.detected_media.toUpperCase()})</option>
-                    <option value="hdd">Force HDD</option>
-                    <option value="ssd">Force SSD</option>
+                    <option value="hdd">{t.dashboard.forceHdd}</option>
+                    <option value="ssd">{t.dashboard.forceSsd}</option>
                   </select>
                 </div>
               </div>

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { formatBytes } from "../format";
+import type { Translations } from "../i18n";
 import type { GameEntry, GameProfileDetail, RunningGameState } from "../types";
 
 interface GameDetailsViewProps {
+  t: Translations;
   games: GameEntry[];
   selectedGameId: string | null;
   runningGames: RunningGameState[];
@@ -13,6 +15,7 @@ interface GameDetailsViewProps {
 }
 
 export function GameDetailsView({
+  t,
   games,
   selectedGameId,
   runningGames,
@@ -49,9 +52,7 @@ export function GameDetailsView({
   if (!game) {
     return (
       <div className="max-w-xl rounded-lg border border-border bg-surface p-6 text-xs text-slate-400">
-        No games registered yet. Add a game in{" "}
-        <strong className="text-slate-200">Game Library</strong> to inspect its drive mapping,
-        process I/O telemetry, and file access profile.
+        {t.details.empty}
       </div>
     );
   }
@@ -67,7 +68,7 @@ export function GameDetailsView({
     try {
       await api.updateGameLaunchArgs(game.id, argsDraft);
       await onRefresh();
-      notify("Launch arguments saved.");
+      notify(t.common.saved);
     } catch (e) {
       notify(String(e), true);
     }
@@ -77,7 +78,7 @@ export function GameDetailsView({
     try {
       const proc = await api.launchGame(game.id);
       await onRefresh();
-      notify(`Launched PID ${proc.pid}`);
+      notify(`PID ${proc.pid}`);
     } catch (e) {
       notify(String(e), true);
     }
@@ -88,9 +89,7 @@ export function GameDetailsView({
     try {
       const summary = await api.scanGameProfile(game.id);
       await loadProfile(game.id);
-      notify(
-        `Tier-1 scan complete: ${summary.valid_files} ranked files (${formatBytes(summary.total_bytes)}).`
-      );
+      notify(`${summary.valid_files} files (${formatBytes(summary.total_bytes)})`);
     } catch (e) {
       notify(String(e), true);
     } finally {
@@ -104,7 +103,7 @@ export function GameDetailsView({
       const rep = await api.revalidateGameProfile(game.id);
       await loadProfile(game.id);
       notify(
-        `Revalidated ${rep.checked} files: ${rep.valid} valid, ${rep.updated} updated, ${rep.invalidated} invalidated.`
+        `${rep.checked} checked · ${rep.valid} valid · ${rep.updated} updated · ${rep.invalidated} stale`
       );
     } catch (e) {
       notify(String(e), true);
@@ -118,7 +117,7 @@ export function GameDetailsView({
     try {
       const summary = await api.runEtwProfile(game.id, 15);
       await loadProfile(game.id);
-      notify(`ETW capture complete: ${summary.valid_files} observed startup files.`);
+      notify(`ETW: ${summary.valid_files} files`);
     } catch (e) {
       notify(String(e), true);
     } finally {
@@ -157,7 +156,7 @@ export function GameDetailsView({
             onClick={() => void handleLaunch()}
             className="rounded bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
           >
-            Launch Game
+            {t.details.launchGame}
           </button>
         </div>
       </div>
@@ -174,75 +173,75 @@ export function GameDetailsView({
         </div>
       )}
 
-      {/* Storage & Process Cards */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <div className="rounded-lg border border-border bg-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400">Storage Volume</div>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t.details.storageVolume}
+          </div>
           <div className="mt-1.5 font-mono text-lg font-semibold text-slate-100">
             {game.drive_letter}:\ ({game.effective_media.toUpperCase()})
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
-            {game.effective_media === "hdd"
-              ? "Eligible for Standby List HDD acceleration"
-              : "Non-HDD drive (lower preload benefit)"}
+            {game.effective_media === "hdd" ? t.details.hddEligible : t.details.nonHddNote}
           </div>
         </div>
 
         <div className="rounded-lg border border-border bg-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400">Process Status</div>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t.details.processStatus}
+          </div>
           <div className="mt-1.5 font-mono text-lg font-semibold text-slate-100">
-            {live ? `Running (PID ${live.pid})` : "Not Running"}
+            {live ? `PID ${live.pid}` : t.details.notRunning}
           </div>
           <div className="mt-1 font-mono text-[11px] text-slate-500">
             {live
               ? `RAM WS: ${formatBytes(live.working_set_bytes)}`
               : game.last_played_at
-                ? `Last launched: ${new Date(game.last_played_at).toLocaleString()}`
-                : "Never launched via HGA"}
+                ? `${t.details.lastLaunched}: ${new Date(game.last_played_at).toLocaleString()}`
+                : t.details.neverLaunched}
           </div>
         </div>
 
         <div className="rounded-lg border border-border bg-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400">Live Process I/O</div>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t.details.liveProcessIo}
+          </div>
           <div className="mt-1.5 font-mono text-lg font-semibold text-emerald-400">
             {live ? formatBytes(live.read_bytes) : "—"}
           </div>
           <div className="mt-1 font-mono text-[11px] text-slate-500">
-            {live
-              ? `${live.read_ops.toLocaleString()} read ops`
-              : "Waiting for active game process"}
+            {live ? `${live.read_ops.toLocaleString()} read ops` : t.details.waitingProcess}
           </div>
         </div>
       </div>
 
-      {/* Configuration */}
       <div className="rounded-lg border border-border bg-surface p-4 space-y-3">
-        <h2 className="text-sm font-medium text-slate-100">Configuration</h2>
+        <h2 className="text-sm font-medium text-slate-100">{t.details.configTitle}</h2>
         <div className="text-xs text-slate-400">
-          Install Directory: <span className="font-mono text-slate-200">{game.install_dir}</span>
+          {t.details.installDir}:{" "}
+          <span className="font-mono text-slate-200">{game.install_dir}</span>
         </div>
         <div className="flex gap-2">
           <input
             value={argsDraft}
             onChange={(e) => setArgsDraft(e.target.value)}
-            placeholder="Optional launch arguments (e.g. -dx12 -windowed)"
+            placeholder="-dx12 -windowed"
             className="flex-1 rounded border border-border bg-canvas px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
           />
           <button
             onClick={() => void handleSaveArgs()}
             className="rounded border border-border bg-surface-hi px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-500/50"
           >
-            Save Args
+            {t.details.saveArgs}
           </button>
         </div>
       </div>
 
-      {/* File Access Profile (Phase 3) */}
       <div className="rounded-lg border border-border bg-surface overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-medium text-slate-100">File Access Profile</h2>
+              <h2 className="text-sm font-medium text-slate-100">{t.details.profileTitle}</h2>
               {profile?.summary.updated_at && (
                 <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-sky-300">
                   {profile.summary.source_tier}
@@ -251,8 +250,8 @@ export function GameDetailsView({
             </div>
             <p className="text-[11px] text-slate-400">
               {profile && profile.summary.total_files > 0
-                ? `${profile.summary.valid_files}/${profile.summary.total_files} valid files · ${formatBytes(profile.summary.total_bytes)} profiled`
-                : "Not profiled yet — run Tier-1 Asset Scan to rank startup candidates"}
+                ? `${profile.summary.valid_files}/${profile.summary.total_files} valid · ${formatBytes(profile.summary.total_bytes)}`
+                : t.details.notProfiled}
             </p>
           </div>
 
@@ -262,49 +261,41 @@ export function GameDetailsView({
               onClick={() => void handleScan()}
               className="rounded bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
             >
-              {busyAction === "scan" ? "Scanning..." : "Scan Assets (Tier-1)"}
+              {busyAction === "scan" ? t.details.scanning : t.details.scanTier1}
             </button>
             <button
               disabled={busyAction !== null || !profile || profile.summary.total_files === 0}
               onClick={() => void handleRevalidate()}
               className="rounded border border-border bg-canvas px-3 py-1.5 text-xs text-slate-200 hover:bg-surface-hi disabled:opacity-50"
             >
-              {busyAction === "revalidate" ? "Checking..." : "Revalidate"}
+              {busyAction === "revalidate" ? t.details.checking : t.details.revalidate}
             </button>
             <button
               disabled={busyAction !== null}
               onClick={() => void handleEtw()}
-              title={
-                isElevated
-                  ? "Capture real-time Windows Kernel File I/O for 15 seconds"
-                  : "Requires Administrator elevation (returns notice in Standard-User mode)"
-              }
               className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
             >
               {busyAction === "etw"
-                ? "Capturing ETW (15s)..."
+                ? t.details.etwCapturing
                 : isElevated
-                  ? "ETW Capture (15s)"
-                  : "ETW (Admin Only)"}
+                  ? t.details.etwCapture
+                  : t.details.etwAdminOnly}
             </button>
           </div>
         </div>
 
         {!profile || profile.files.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
-            No profiled files yet. Click <strong className="text-slate-300">Scan Assets</strong> to
-            inspect the game directory without modifying any files.
-          </div>
+          <div className="p-6 text-center text-xs text-slate-500">{t.details.noProfiledFiles}</div>
         ) : (
           <div className="max-h-80 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-surface-hi text-[10px] uppercase tracking-wider text-slate-400">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Relative File Path</th>
-                  <th className="px-3 py-2 font-medium text-right">Size</th>
-                  <th className="px-3 py-2 font-medium text-right">Score</th>
-                  <th className="px-3 py-2 font-medium text-right">Range Hint</th>
-                  <th className="px-4 py-2 font-medium text-right">Status</th>
+                  <th className="px-4 py-2 font-medium">{t.details.colRelPath}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.details.colSize}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.details.colScore}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t.details.colRange}</th>
+                  <th className="px-4 py-2 font-medium text-right">{t.details.colStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/70 font-mono text-[11px]">
@@ -323,9 +314,7 @@ export function GameDetailsView({
                       {f.etw_read_bytes ? formatBytes(f.etw_read_bytes) : "Full"}
                     </td>
                     <td className="px-4 py-1.5 text-right">
-                      <span
-                        className={f.is_valid ? "text-emerald-400" : "text-rose-400"}
-                      >
+                      <span className={f.is_valid ? "text-emerald-400" : "text-rose-400"}>
                         {f.is_valid ? "valid" : "stale"}
                       </span>
                     </td>
