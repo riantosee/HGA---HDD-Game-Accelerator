@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capability for HDD Game Accelerator main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

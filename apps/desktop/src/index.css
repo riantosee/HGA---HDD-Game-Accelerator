@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Lightweight native dark scrollbar — zero backdrop-blur or extra GPU layers */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #243044 #090c10;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  background-color: #090c10;
+  color: #f1f5f9;
+}
+
+input,
+select,
+textarea,
+code,
+pre {
+  user-select: text;
+}
+
+button,
+select,
+input {
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}

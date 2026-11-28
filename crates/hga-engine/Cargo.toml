@@ -1,0 +1,17 @@
+[package]
+name = "hga-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hga-core = { workspace = true }
+hga-windows = { workspace = true }
+hga-storage = { workspace = true }
+hga-monitor = { workspace = true }
+hga-profiler = { workspace = true }
+hga-preloader = { workspace = true }
+hga-scheduler = { workspace = true }
+hga-benchmark = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }

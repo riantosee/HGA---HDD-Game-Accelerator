@@ -1,0 +1,11 @@
+[package]
+name = "hga-profiler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hga-core = { workspace = true }
+hga-storage = { workspace = true }
+hga-windows = { workspace = true }
+chrono = { workspace = true }

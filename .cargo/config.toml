@@ -1,0 +1,5 @@
+# Portable workspace defaults (machine-specific paths should be set via environment variables,
+# e.g. CARGO_TARGET_DIR or scripts/dev-env.ps1, never hardcoded in this tracked file).
+[build]
+# Keep parallel compilation reasonable on consumer systems.
+jobs = 2

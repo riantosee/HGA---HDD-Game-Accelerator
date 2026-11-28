@@ -1,0 +1,15 @@
+/target
+**/*.rs.bk
+*.db
+*.db-shm
+*.db-wal
+.cargo/config.local.toml
+apps/desktop/node_modules
+apps/desktop/dist
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen
+dist-release
+portable-stage
+*.zip
+.DS_Store
+Thumbs.db

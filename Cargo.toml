@@ -1,0 +1,45 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/hga-core",
+    "crates/hga-windows",
+    "crates/hga-storage",
+    "crates/hga-monitor",
+    "crates/hga-profiler",
+    "crates/hga-preloader",
+    "crates/hga-scheduler",
+    "crates/hga-benchmark",
+    "crates/hga-engine",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+chrono = { version = "0.4", features = ["serde"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# Internal workspace crates
+hga-core = { path = "crates/hga-core" }
+hga-windows = { path = "crates/hga-windows" }
+hga-storage = { path = "crates/hga-storage" }
+hga-monitor = { path = "crates/hga-monitor" }
+hga-profiler = { path = "crates/hga-profiler" }
+hga-preloader = { path = "crates/hga-preloader" }
+hga-scheduler = { path = "crates/hga-scheduler" }
+hga-benchmark = { path = "crates/hga-benchmark" }
+hga-engine = { path = "crates/hga-engine" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = "s"
